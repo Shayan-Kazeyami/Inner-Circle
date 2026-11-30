@@ -42,7 +42,7 @@ jobs:
           echo '99cb24b5f7417a66976dc4f12e8334ded088e67ecfc40f515004a5ee1cb18a4d  _site/inner-circle.glb' | sha256sum --check
           echo '66208c7e7682b1493121f4f961b8cd141c7de65c535e86872261380cee503f9a  _site/inner-circle-v23.glb' | sha256sum --check
           echo '9d37d057be596038a7c8e37278e3465b7239be71f3b4ece8c1d3a1dcef6f1e4e  Inner-Circle-V25-Merch-R01.glb' | sha256sum --check
-          test "$(git hash-object viewer/review-v25.html)" = 'c15609157968437faf44e3609d2526feae4462a3'
+          test "$(git hash-object viewer/review-v25.html)" = '547a2c82687b860a01170b1cfd248fa39e567b7b'
           echo '48abc49dc0b87e48c31206723313748c47db26257ad75bea873e22592eff51f1  Inner-Circle-V25-Bottles-R02.glb' | sha256sum --check
           cp 'Inner-Circle-V25-Bottles-R02.glb' '_site/Inner-Circle-V25-Bottles-R02.glb'
           echo 'b4cbd027c6a2836ca25407a5d5505c1917fd3847a0feb9cfa2f3d5b4967f4992  Inner-Circle-V25-Footage-R01.glb' | sha256sum --check
@@ -52,6 +52,8 @@ jobs:
           cp 'Inner-Circle-V25-Floor-R01.glb' '_site/Inner-Circle-V25-Floor-R01.glb'
           echo '55647f4688a588caffed3c4940b0b97a59a23cfcc8f70149daf87c463ab1fd0f  Inner-Circle-V25-Pendant-R05.glb' | sha256sum --check
           cp 'Inner-Circle-V25-Pendant-R05.glb' '_site/Inner-Circle-V25-Pendant-R05.glb'
+          echo '497f3ea2056ca804701d225937e7eafca3699a802406996c9baaa23498dab441  Inner-Circle-V25-VIP-Booths-R06.glb' | sha256sum --check
+          cp 'Inner-Circle-V25-VIP-Booths-R06.glb' '_site/Inner-Circle-V25-VIP-Booths-R06.glb'
           cp viewer/review-v25.html _site/review-v25.html
       - uses: actions/upload-pages-artifact@v3
         with:
