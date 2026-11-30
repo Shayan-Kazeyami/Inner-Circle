@@ -88,7 +88,7 @@
           if (!response.ok) throw new Error("Camera views could not be loaded.");
           return response.json();
         }),
-        new GLTFLoader().setDRACOLoader(decoder).loadAsync(new URLSearchParams(location.search).get("floor")==="original" ? "./Inner-Circle-V25-Merch-R01.glb" : new URLSearchParams(location.search).get("footage")==="off" ? "./Inner-Circle-V25-Floor-R01.glb" : new URLSearchParams(location.search).get("bottles")==="original" ? "./Inner-Circle-V25-Footage-R01.glb" : "./Inner-Circle-V25-Bottles-R02.glb", (event) => {
+        new GLTFLoader().setDRACOLoader(decoder).loadAsync(new URLSearchParams(location.search).get("floor")==="original" ? "./Inner-Circle-V25-Merch-R01.glb" : new URLSearchParams(location.search).get("footage")==="off" ? "./Inner-Circle-V25-Floor-R01.glb" : new URLSearchParams(location.search).get("bottles")==="original" ? "./Inner-Circle-V25-Footage-R01.glb" : new URLSearchParams(location.search).get("pendants")==="original" ? "./Inner-Circle-V25-Bottles-R02.glb" : "./Inner-Circle-V25-Pendant-R05.glb", (event) => {
           if (event.lengthComputable && event.loaded < event.total) {
             status.textContent = "Loading venue... " + Math.round(100 * event.loaded / event.total) + "%";
           }
