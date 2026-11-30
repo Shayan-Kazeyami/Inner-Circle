@@ -42,8 +42,10 @@ jobs:
           echo '99cb24b5f7417a66976dc4f12e8334ded088e67ecfc40f515004a5ee1cb18a4d  _site/inner-circle.glb' | sha256sum --check
           echo '66208c7e7682b1493121f4f961b8cd141c7de65c535e86872261380cee503f9a  _site/inner-circle-v23.glb' | sha256sum --check
           echo '9d37d057be596038a7c8e37278e3465b7239be71f3b4ece8c1d3a1dcef6f1e4e  Inner-Circle-V25-Merch-R01.glb' | sha256sum --check
-          echo '1d761922decc0ff16be950b6ca1891fbeeed1958d4bf68eafc743d5f31f873f2  viewer/review-v25.html' | sha256sum --check
+          echo '25ba6ed54c2c808a7a9176b80b3d8f1429d710699beb0858fe107aca8b976614  viewer/review-v25.html' | sha256sum --check
           cp 'Inner-Circle-V25-Merch-R01.glb' '_site/Inner-Circle-V25-Merch-R01.glb'
+          echo '4cb31b8f611344a58974a76e7284283003eb10bd9bc4df299e688573df98c2ee  Inner-Circle-V25-Floor-R01.glb' | sha256sum --check
+          cp 'Inner-Circle-V25-Floor-R01.glb' '_site/Inner-Circle-V25-Floor-R01.glb'
           cp viewer/review-v25.html _site/review-v25.html
       - uses: actions/upload-pages-artifact@v3
         with:
