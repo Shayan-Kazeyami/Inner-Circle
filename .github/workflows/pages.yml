@@ -1,0 +1,31 @@
+name: Deploy Inner Circle preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: inner-circle-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and verify the web preview
+        run: |
+          unzip -q 'Inner-Circle-Pages-V22-108d05ef.zip' -d _site
+          test -s _site/index.html
+          test -s _site/draco/draco_decoder.wasm
+          echo '99cb24b5f7417a66976dc4f12e8334ded088e67ecfc40f515004a5ee1cb18a4d  _site/inner-circle.glb' | sha256sum --check
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
