@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inner Circle Vodka Bar | V25 Review</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme:dark; font-family:system-ui,sans-serif; background:#161719; color:#eeeae4; }
+    * { box-sizing:border-box; }
+    body { margin:0; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+    header { z-index:1; padding:12px 20px; display:flex; gap:12px 24px; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; border-bottom:1px solid #3a342e; background:#1b1917; }
+    h1 { margin:0; font-size:18px; font-weight:650; letter-spacing:.01em; }
+    nav { display:flex; gap:5px; flex-wrap:wrap; }
+    button { min-height:36px; padding:5px 11px; border:1px solid transparent; border-radius:5px;
+      background:transparent; color:#d3c9bd; font:inherit; font-size:14px; cursor:pointer; }
+    button:hover { background:#332820; color:#fff7ea; }
+    button[aria-pressed="true"] { background:#493020; color:#fff2dc; border-color:#7e5737; }
+    button:focus-visible { outline:2px solid #edb77a; outline-offset:2px; }
+    main { position:relative; overflow:hidden; }
+    canvas { display:block; width:100%; height:100%; touch-action:none; }
+    #status { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); margin:0;
+      text-align:center; max-width:90%; color:#e5d8c7; pointer-events:none; }
+    footer { padding:8px 20px max(8px,env(safe-area-inset-bottom)); border-top:1px solid #3a342e;
+      background:#1b1917; color:#bfb4a8; font-size:13px; text-align:center; }
+    @media (max-width:690px) {
+      header { padding:10px 12px 8px; gap:7px; }
+      nav { gap:4px; }
+      button { padding:5px 8px; font-size:13px; }
+    }
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"./three/three.module.js","three/addons/":"./addons/"}}
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Inner Circle Vodka Bar</h1>
+    <nav aria-label="Venue views"></nav>
+    <button id="wireframe" type="button" aria-pressed="false" aria-controls="venue-model" disabled>Wireframe</button>
+  </header>
+  <main id="venue-model" aria-label="Interactive venue model">
+    <p id="status" role="status">Loading venueÃ¢â‚¬Â¦</p>
+  </main>
+  <footer id="instructions" hidden></footer>
+  <script type="module">
+    import * as THREE from "three";
+    import { createPlanarReflections } from "./planar-glass.js";
+    import { createFloorLights } from "./floor-lights.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+
+    const stage = document.querySelector("main");
+    const status = document.querySelector("#status");
+    const instructions = document.querySelector("#instructions");
+    const nav = document.querySelector("nav");
+    const root = document.documentElement;
+    const wireframeButton = document.querySelector("#wireframe");
+
+    try {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x17181b);
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 280);
+      const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.NoToneMapping;
+      stage.prepend(renderer.domElement);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.1;
+      controls.minDistance = 0.15;
+      controls.maxDistance = 200;
+      controls.listenToKeyEvents(window);
+      // The baked opaque materials are unlit. These soft lights give clear glass readable edges.
+      scene.add(new THREE.HemisphereLight(0x879cb5, 0x7c4c28, 0.5));
+      const glassLight = new THREE.DirectionalLight(0xf4cc97, 0.6);
+      glassLight.position.set(8, 10, 7);
+      scene.add(glassLight);
+
+      const decoder = new DRACOLoader().setDecoderPath("./draco/").setWorkerLimit(4);
+      const [views, { scene:model }] = await Promise.all([
+        fetch("./views.json").then((response) => {
+          if (!response.ok) throw new Error("Camera views could not be loaded.");
+          return response.json();
+        }),
+        new GLTFLoader().setDRACOLoader(decoder).loadAsync("./Inner-Circle-V25-Merch-R01.glb", (event) => {
+          if (event.lengthComputable && event.loaded < event.total) {
+            status.textContent = "Loading venueÃ¢â‚¬Â¦ " + Math.round(100 * event.loaded / event.total) + "%";
+          }
+        }),
+      ]);
+      decoder.dispose();
+      scene.add(model);
+      const bounds = new THREE.Box3().setFromObject(model);
+      // Capture the room once. The smaller local probes keep reflected fixtures near
+      // their actual windows and seating instead of reusing the entry angle everywhere.
+      const opticalParts = [];
+      const sceneMaterials = new Set();
+      model.traverse((part) => {
+        if (!part.isMesh || !part.visible) return;
+        const materials = [part.material].flat();
+        for (const material of materials) sceneMaterials.add(material);
+        if (materials.every((material) => material.transparent)) opticalParts.push(part);
+      });
+      const probeResults = [];
+      const cubeType = renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType;
+      const touch = matchMedia("(pointer: coarse)").matches;
+      const zonedProbes = [
+        { zone: "Street west", point: [3.47, 2.22, -1.65], test: /street-only glass \| west/i, strength: 2.1 },
+        { zone: "Street east", point: [10.08, 2.22, -1.65], test: /street-only glass \| east/i, strength: 2.1 },
+        { zone: "Patio", point: [1.12, 2.05, -18.48], test: /patio-only.*glaz/i, strength: 1.45 },
+        { zone: "Hall oak and stone", point: [7.23, 1.78, -10.50],
+          test: /darker satin \||communal oak .* clear finish|indoor worn stone satin/i,
+          exclude: /varnished oak/i, strength: 1.30 },
+      ];
+      if (!touch) {
+        zonedProbes.push({
+          zone: "Bar oak varnish", point: [4.04, 1.56, -9.73],
+          test: /varnished oak.*bar (?:and canopy|equipment)/i, strength: 1.9, resolution: 96,
+        });
+      }
+      function captureRoom(point, resolution, near = 0.08, far = 70) {
+        const target = new THREE.WebGLCubeRenderTarget(resolution, { type: cubeType });
+        const probe = new THREE.CubeCamera(near, far, target);
+        probe.position.fromArray(point);
+        try { probe.update(renderer, scene); }
+        catch (error) { target.dispose(); throw error; }
+        return target;
+      }
+      if (opticalParts.length) {
+        const oldVisibility = opticalParts.map((part) => part.visible);
+        try {
+          opticalParts.forEach((part) => { part.visible = false; });
+          const started = performance.now();
+          const ambient = captureRoom([(bounds.min.x + bounds.max.x) / 2, 2.4, -3.4], 128, 0.1, 80);
+          const captures = [];
+          for (const zone of zonedProbes) {
+            const materials = [...sceneMaterials].filter((m) => zone.test.test(m.name) && !zone.exclude?.test(m.name));
+            if (materials.length === 0) continue;
+            try {
+              captures.push({ zone, materials, target: captureRoom(zone.point, zone.resolution ?? 64) });
+            } catch (error) {
+              console.warn(`Local reflection capture could not load for ${zone.zone}.`, error);
+            }
+          }
+          scene.environment = ambient.texture;
+          scene.environmentIntensity = 0.8;
+          for (const {zone, materials, target} of captures) {
+            for (const material of materials) {
+              material.envMap = target.texture;
+              material.envMapIntensity = zone.strength;
+              material.needsUpdate = true;
+            }
+            probeResults.push({zone: zone.zone, materials: materials.map((m) => m.name),
+              point: zone.point, resolution: zone.resolution ?? 64, strength: zone.strength});
+          }
+          root.dataset.probeCaptureMs = String(Math.round(performance.now() - started));
+        } catch (error) {
+          console.warn("Glass reflection capture could not load.", error);
+        } finally {
+          opticalParts.forEach((part, index) => { part.visible = oldVisibility[index]; });
+        }
+      }
+      const corners = [];
+      for (const x of [bounds.min.x, bounds.max.x])
+        for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z])
+            corners.push(new THREE.Vector3(x, y, z));
+
+      const viewOffset = new THREE.Vector3();
+      const viewDirection = new THREE.Vector3();
+      function updateClipPlanes() {
+        camera.getWorldDirection(viewDirection);
+        let closest = Infinity;
+        let furthest = -Infinity;
+        for (const point of corners) {
+          const depth = viewOffset.subVectors(point, camera.position).dot(viewDirection);
+          closest = Math.min(closest, depth);
+          furthest = Math.max(furthest, depth);
+        }
+        // Keep every model corner inside the active range and use more depth precision in the overview.
+        const near = Math.max(0.05, closest - 0.5);
+        const far = Math.max(near + 1, furthest + 2);
+        if (Math.abs(near - camera.near) + Math.abs(far - camera.far) > 0.0001) {
+          camera.near = near;
+          camera.far = far;
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      function resize() {
+        camera.aspect = stage.clientWidth / Math.max(stage.clientHeight, 1);
+        camera.updateProjectionMatrix();
+        renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+      }
+      function overviewPosition(target, position) {
+        const heading = position.clone().sub(target).normalize();
+        const right = new THREE.Vector3(0, 1, 0).cross(heading).normalize();
+        const up = heading.clone().cross(right);
+        const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const distance = Math.max(...corners.map((point) => {
+          const offset = point.clone().sub(target);
+          const side = Math.abs(offset.dot(right)) / (tangent * camera.aspect);
+          const top = Math.abs(offset.dot(up)) / tangent;
+          return Math.max(side, top) * 1.12 + offset.dot(heading);
+        }));
+        return position.copy(target).addScaledVector(heading, distance);
+      }
+      let barWorktop = null;
+      let barWorktopReady;
+      const enableBarWorktop = !touch && new URLSearchParams(location.search).get("reflections") !== "off";
+
+      function selectView(view) {
+        const target = new THREE.Vector3(...view.target);
+        const position = new THREE.Vector3(...view.position);
+        controls.enableDamping = false;
+        controls.update();
+        camera.fov = view.name === "Overview" ? view.fov : Math.min(77, Math.max(view.fov, 53));
+        camera.updateProjectionMatrix();
+        if (view.name === "Overview") overviewPosition(target, position);
+        controls.maxPolarAngle = view.name === "Overview" ? 1.55 : 1.72;
+        controls.target.copy(target);
+        camera.position.copy(position);
+        controls.update();
+        controls.enableDamping = true;
+        root.dataset.view = view.name;
+        if (enableBarWorktop && !barWorktopReady && (view.name === "Bar" || view.name === "Backbar")) {
+          barWorktopReady = import("./bar-worktop-reflections.js")
+            .then(({ createBarWorktopReflections }) => {
+              barWorktop = createBarWorktopReflections({ model, enabled: true });
+            })
+            .catch((error) => console.warn("Local worktop reflections could not load.", error));
+        }
+        for (const button of nav.querySelectorAll("button")) {
+          button.setAttribute("aria-pressed", String(button.textContent === view.name));
+        }
+      }
+      for (const view of views) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = view.name;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => selectView(view));
+        nav.append(button);
+      }
+      if (!touch && new URLSearchParams(location.search).get("reflections") !== "off") {
+        try {
+          const { createTabletopSignReflection } = await import("./tabletop-sign-reflection.js");
+          createTabletopSignReflection({ model, enabled: true });
+        } catch (error) {
+          console.warn("Tabletop sign reflection could not load.", error);
+        }
+      }
+      const floorLights = createFloorLights({
+        model, camera, touch, enabled: new URLSearchParams(location.search).get("floorLights") !== "off",
+      });
+      const reflections = createPlanarReflections({
+        model, scene, camera, renderer,
+        enabled: !touch && new URLSearchParams(location.search).get("reflections") !== "off",
+      });
+      const streetProxyDots = [];
+      const streetPaneBounds = new THREE.Box3();
+      const proxyMaterials = /^V16 front \\| street (?:amber markers|warm white|cool white|cobalt markers|muted red markers|pale cyan markers)$/i;
+      model.updateMatrixWorld(true);
+      model.traverse((part) => {
+        if (!part.isMesh) return;
+        const label = part.material?.name ?? "";
+        if (proxyMaterials.test(label)) streetProxyDots.push(part);
+        if (/street-only glass \\| (?:east|west)/i.test(label)) {
+          part.geometry.computeBoundingBox();
+          streetPaneBounds.union(part.geometry.boundingBox.clone().applyMatrix4(part.matrixWorld));
+        }
+      });
+      const streetPlaneZ = streetPaneBounds.isEmpty() ? null : streetPaneBounds.getCenter(new THREE.Vector3()).z;
+      const updateStreetProxyDots = () => {
+        if (streetPlaneZ === null) return;
+        for (const proxy of streetProxyDots) proxy.visible = camera.position.z < streetPlaneZ - 0.015;
+      };
+      instructions.textContent = touch ? "Drag to orbit Ã‚Â· Pinch to zoom Ã‚Â· Two fingers to pan" :
+        "Drag to orbit Ã‚Â· Scroll to zoom Ã‚Â· Right-drag to pan";
+      instructions.hidden = false;
+      resize();
+      selectView(views[0]);
+      new ResizeObserver(resize).observe(stage);
+      let wireframe = false;
+      let wireMaterial;
+      wireframeButton.addEventListener("click", () => {
+        wireframe = !wireframe;
+        root.dataset.wireframe = String(wireframe);
+        wireframeButton.setAttribute("aria-pressed", String(wireframe));
+      });
+      renderer.setAnimationLoop(() => {
+        controls.update();
+        updateClipPlanes();
+        updateStreetProxyDots();
+        if (wireframe) {
+          // Avoid reflection passes for this diagnostic view; don't mutate model materials.
+          wireMaterial ??= new THREE.MeshBasicMaterial({
+            color: 0xbfd5dd, wireframe: true, side: THREE.FrontSide,
+          });
+          const previousOverride = scene.overrideMaterial;
+          try {
+            scene.overrideMaterial = wireMaterial;
+            renderer.render(scene, camera);
+          } finally {
+            scene.overrideMaterial = previousOverride;
+          }
+          return;
+        }
+        reflections.update();
+        barWorktop?.update(camera, root.dataset.view === "Bar" || root.dataset.view === "Backbar");
+        renderer.render(scene, camera);
+      });
+      root.dataset.wireframe = "false";
+      wireframeButton.disabled = false;
+      root.dataset.modelReady = "true";
+      status.hidden = true;
+    } catch (error) {
+      root.dataset.modelReady = "false";
+      status.textContent = "Could not open the venue. " + error.message;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>
+
