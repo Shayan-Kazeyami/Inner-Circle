@@ -21,19 +21,23 @@ jobs:
       - name: Extract and verify the web preview
         run: |
           unzip -q 'Inner-Circle-Pages-V22-108d05ef.zip' -d _site
+          cp 'Inner-Circle-V23-Web.glb' _site/inner-circle-v23.glb
           python3 - <<'PY'
           import re
           from pathlib import Path
           p = Path("_site/index.html")
           s = p.read_text(encoding="utf-8")
-          s = s.replace("Inner Circle Vodka Bar | V12", "Inner Circle Vodka Bar | V22")
+          s = s.replace("Inner Circle Vodka Bar | V12", "Inner Circle Vodka Bar | V23")
           s = re.sub(r"Loading venue[^\x00-\x7f]+", "Loading venue...", s)
           s = re.sub(r" [^\x00-\x7f]+ ", " | ", s)
+          assert "inner-circle.glb" in s, "Expected model URL not present"
+          s = s.replace("inner-circle.glb", "inner-circle-v23.glb")
           p.write_text(s, encoding="utf-8")
           PY
           test -s _site/index.html
           test -s _site/draco/draco_decoder.wasm
           echo '99cb24b5f7417a66976dc4f12e8334ded088e67ecfc40f515004a5ee1cb18a4d  _site/inner-circle.glb' | sha256sum --check
+          echo '66208c7e7682b1493121f4f961b8cd141c7de65c535e86872261380cee503f9a  _site/inner-circle-v23.glb' | sha256sum --check
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
