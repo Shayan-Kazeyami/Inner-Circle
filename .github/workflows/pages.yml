@@ -22,7 +22,7 @@ jobs:
         run: |
           unzip -q 'Inner-Circle-Pages-V22-108d05ef.zip' -d _site
           echo 'cd915d98d9ca40ddc8c223a86174afe142f558b53df4e2fd3e0ce31e53bdfa23  _site/index.html' | sha256sum --check
-          echo 'e7951f8bd53b55f1ce42dee069c36ac0c030ed971fc9f0957b8a54e727606749  viewer/index.html' | sha256sum --check
+          echo 'b1da2d1ed7f2e8625478e83ae9ce09b105314e9f207e2e841c96c9847ad7a7ae  viewer/index.html' | sha256sum --check
           cp viewer/index.html _site/index.html
           cp 'Inner-Circle-V23-Web.glb' _site/inner-circle-v23.glb
           python3 - <<'PY'
@@ -42,7 +42,7 @@ jobs:
           echo '99cb24b5f7417a66976dc4f12e8334ded088e67ecfc40f515004a5ee1cb18a4d  _site/inner-circle.glb' | sha256sum --check
           echo '66208c7e7682b1493121f4f961b8cd141c7de65c535e86872261380cee503f9a  _site/inner-circle-v23.glb' | sha256sum --check
           echo '9d37d057be596038a7c8e37278e3465b7239be71f3b4ece8c1d3a1dcef6f1e4e  Inner-Circle-V25-Merch-R01.glb' | sha256sum --check
-          echo 'f91b4280f72e729e45b4962ae5ff8a3f4e25f00ba7ecb6875d18b5648217a9b9  viewer/review-v25.html' | sha256sum --check
+          echo '1d761922decc0ff16be950b6ca1891fbeeed1958d4bf68eafc743d5f31f873f2  viewer/review-v25.html' | sha256sum --check
           cp 'Inner-Circle-V25-Merch-R01.glb' '_site/Inner-Circle-V25-Merch-R01.glb'
           cp viewer/review-v25.html _site/review-v25.html
       - uses: actions/upload-pages-artifact@v3

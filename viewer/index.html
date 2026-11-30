@@ -29,6 +29,7 @@
       nav { gap:4px; }
       button { padding:5px 8px; font-size:13px; }
     }
+    #live-fps { font-size:12px; font-variant-numeric:tabular-nums; min-width:7ch; color:#c7bdb2; white-space:nowrap; }
   </style>
   <script type="importmap">
     {"imports":{"three":"./three/three.module.js","three/addons/":"./addons/"}}
@@ -39,9 +40,10 @@
     <h1>Inner Circle Vodka Bar</h1>
     <nav aria-label="Venue views"></nav>
     <button id="wireframe" type="button" aria-pressed="false" aria-controls="venue-model" disabled>Wireframe</button>
+    <span id="live-fps" title="Submitted frames per second, sampled from completed main-view renders">— FPS</span>
   </header>
   <main id="venue-model" aria-label="Interactive venue model">
-    <p id="status" role="status">Loading venueÃ¢â‚¬Â¦</p>
+    <p id="status" role="status">Loading venue...</p>
   </main>
   <footer id="instructions" hidden></footer>
   <script type="module">
@@ -88,7 +90,7 @@
         }),
         new GLTFLoader().setDRACOLoader(decoder).loadAsync("./inner-circle.glb", (event) => {
           if (event.lengthComputable && event.loaded < event.total) {
-            status.textContent = "Loading venueÃ¢â‚¬Â¦ " + Math.round(100 * event.loaded / event.total) + "%";
+            status.textContent = "Loading venue... " + Math.round(100 * event.loaded / event.total) + "%";
           }
         }),
       ]);
@@ -261,8 +263,7 @@
         model, scene, camera, renderer,
         enabled: !touch && new URLSearchParams(location.search).get("reflections") !== "off",
       });
-      instructions.textContent = touch ? "Drag to orbit Ã‚Â· Pinch to zoom Ã‚Â· Two fingers to pan" :
-        "Drag to orbit Ã‚Â· Scroll to zoom Ã‚Â· Right-drag to pan";
+      instructions.textContent = touch ? "Drag to orbit | Pinch to zoom | Two fingers to pan" : "Drag to orbit | Scroll to zoom | Right-drag to pan";
       instructions.hidden = false;
       resize();
       selectView(views[0]);
@@ -274,6 +275,28 @@
         root.dataset.wireframe = String(wireframe);
         wireframeButton.setAttribute("aria-pressed", String(wireframe));
       });
+      const fpsReadout = document.querySelector("#live-fps");
+      let fpsStart = null;
+      let fpsFrames = 0;
+      document.addEventListener("visibilitychange", () => {
+        fpsStart = null;
+        fpsFrames = 0;
+        fpsReadout.textContent = "— FPS";
+      });
+      function recordMainRender() {
+        if (document.hidden) return;
+        const now = performance.now();
+        if (fpsStart === null) {
+          fpsStart = now;
+          return;
+        }
+        fpsFrames++;
+        const elapsed = now - fpsStart;
+        if (elapsed < 750) return;
+        fpsReadout.textContent = Math.round(fpsFrames * 1000 / elapsed) + " FPS";
+        fpsStart = now;
+        fpsFrames = 0;
+      }
       renderer.setAnimationLoop(() => {
         controls.update();
         updateClipPlanes();
@@ -286,6 +309,7 @@
           try {
             scene.overrideMaterial = wireMaterial;
             renderer.render(scene, camera);
+            recordMainRender();
           } finally {
             scene.overrideMaterial = previousOverride;
           }
@@ -294,6 +318,7 @@
         reflections.update();
         barWorktop?.update(camera, root.dataset.view === "Bar" || root.dataset.view === "Backbar");
         renderer.render(scene, camera);
+        recordMainRender();
       });
       root.dataset.wireframe = "false";
       wireframeButton.disabled = false;
