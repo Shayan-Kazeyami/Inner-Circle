@@ -53,8 +53,9 @@ def convert(source,output):
  group=[n for n in J['nodes'] if (n.get('name') or '').startswith('Plywood backrests | 5m cell')]
  assert len(group)==7,len(group)
  real=[i for x in group for i in x.get('children',[])]
- assert len(real)==43,len(real)
- mon={J['nodes'][i].get('mesh') for i in real}
+ inst=[(n,n['extensions']['EXT_mesh_gpu_instancing']['attributes']) for n in group if 'EXT_mesh_gpu_instancing' in n.get('extensions',{})]
+ assert len(real)+sum(J['accessors'][a['TRANSLATION']]['count'] for n,a in inst)==43,(len(real),len(inst))
+ mon={J['nodes'][i].get('mesh') for i in real}|{n['mesh'] for n,a in inst}
  def unit(n):return 'matrix' not in n and n.get('translation',[0,0,0])==[0,0,0] and n.get('rotation',[0,0,0,1])==[0,0,0,1] and n.get('scale',[1,1,1])==[1,1,1]
  def name(i):return J['nodes'][i].get('name','')
  drop={i for i in roots if name(i).startswith('V14 | Packed | Plywood back | ') and J['nodes'][i].get('mesh') in mon and unit(J['nodes'][i])}
