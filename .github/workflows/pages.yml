@@ -74,6 +74,13 @@ jobs:
           sed -i 's/R20/R21/g; s/inner-circle-r20\.glb/inner-circle-r21.glb/g; s/viewer\.mjs?v=r20/viewer.mjs?v=r21/g' _site/review-r21/index.html
           sed -i 's/inner-circle-r20\.glb/inner-circle-r21.glb/g; s/r20/r21/g' _site/review-r21/viewer.mjs
           test -s _site/review-r21/inner-circle-r21.glb
+          echo '1105198208421b6516b0da69bf6f2fafab6daaf7ed6a17fbb4686ada15dc0bec  viewer/inner-circle-r22.glb' | sha256sum --check
+          cp -a _site/review-r21 _site/review-r22
+          rm _site/review-r22/inner-circle-r21.glb
+          cp viewer/inner-circle-r22.glb _site/review-r22/inner-circle-r22.glb
+          sed -i 's/R21/R22/g; s/inner-circle-r21\.glb/inner-circle-r22.glb/g; s/viewer\.mjs?v=r21/viewer.mjs?v=r22/g' _site/review-r22/index.html
+          sed -i 's/inner-circle-r21\.glb/inner-circle-r22.glb/g; s/r21/r22/g' _site/review-r22/viewer.mjs
+          test -s _site/review-r22/inner-circle-r22.glb
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
