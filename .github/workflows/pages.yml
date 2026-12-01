@@ -60,6 +60,13 @@ jobs:
           test -s _site/review-r19/index.html
           test -s _site/review-r19/vendor/libs/draco/gltf/draco_decoder.wasm
           echo '66ab9ee7ecde3e7d208fce30fad8e4a8b391d07f946ace3329c416fa606da3d5  _site/review-r19/inner-circle-r19a.glb' | sha256sum --check
+          echo '6ec6edbeb8aa627afe12ed7e7a1e4c711265d2190b6b10ad513924b6ba878ef7  viewer/r20-surface-donor.glb' | sha256sum --check
+          cp -a _site/review-r19 _site/review-r20
+          python3 viewer/graft-r20.py _site/review-r19/inner-circle-r19a.glb _site/review-r20/inner-circle-r20.glb
+          rm _site/review-r20/inner-circle-r19a.glb
+          sed -i 's/R19a/R20/g; s/inner-circle-r19a\.glb/inner-circle-r20.glb/g; s/viewer\.mjs?v=r19a/viewer.mjs?v=r20/g; s/Loading the 9.83 MB model/Loading the R20 model/g' _site/review-r20/index.html
+          sed -i 's/inner-circle-r19a\.glb/inner-circle-r20.glb/g; s/r19a/r20/g' _site/review-r20/viewer.mjs
+          test -s _site/review-r20/inner-circle-r20.glb
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
