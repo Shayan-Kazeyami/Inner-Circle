@@ -67,6 +67,13 @@ jobs:
           sed -i 's/R19a/R20/g; s/inner-circle-r19a\.glb/inner-circle-r20.glb/g; s/viewer\.mjs?v=r19a/viewer.mjs?v=r20/g; s/Loading the 9.83 MB model/Loading the R20 model/g' _site/review-r20/index.html
           sed -i 's/inner-circle-r19a\.glb/inner-circle-r20.glb/g; s/r19a/r20/g' _site/review-r20/viewer.mjs
           test -s _site/review-r20/inner-circle-r20.glb
+          echo 'fae33299f9abea1d80aca0092164abda1abf440b62803050bdc882c5a5b1d3e4  viewer/r21-repair.glb' | sha256sum --check
+          cp -a _site/review-r20 _site/review-r21
+          python3 viewer/graft-r21.py viewer/r21-repair.glb _site/review-r20/inner-circle-r20.glb _site/review-r21/inner-circle-r21.glb
+          rm _site/review-r21/inner-circle-r20.glb
+          sed -i 's/R20/R21/g; s/inner-circle-r20\.glb/inner-circle-r21.glb/g; s/viewer\.mjs?v=r20/viewer.mjs?v=r21/g' _site/review-r21/index.html
+          sed -i 's/inner-circle-r20\.glb/inner-circle-r21.glb/g; s/r20/r21/g' _site/review-r21/viewer.mjs
+          test -s _site/review-r21/inner-circle-r21.glb
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
