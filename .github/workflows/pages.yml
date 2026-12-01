@@ -57,6 +57,12 @@ jobs:
           echo '6efd2a336f2d3117a15bcab75b3f4b278f3835ff12b2c3554d213fc39eb79d52  Inner-Circle-V25-Mobile-R08.glb' | sha256sum --check
           cp 'Inner-Circle-V25-Mobile-R08.glb' '_site/Inner-Circle-V25-Mobile-R08.glb'
           cp viewer/review-v25.html _site/review-v25.html
+          echo '88e13d23c7ab26dd181b72369a668a151a0e3e43701231b48a22b9ff6aa33fb6  Inner-Circle-R19-Pages.zip' | sha256sum --check
+          mkdir -p _site/review-r19
+          unzip -q Inner-Circle-R19-Pages.zip -d _site/review-r19
+          test -s _site/review-r19/index.html
+          test -s _site/review-r19/vendor/libs/draco/gltf/draco_decoder.wasm
+          echo 'c4986ac6395850ddbf2a7f21980819633cd326188c74e6774bdf02da0d9e62f1  _site/review-r19/inner-circle-r19.glb' | sha256sum --check
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
