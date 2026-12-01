@@ -11,11 +11,8 @@ concurrency:
   group: inner-circle-pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Extract and verify the web preview
@@ -57,14 +54,21 @@ jobs:
           echo '6efd2a336f2d3117a15bcab75b3f4b278f3835ff12b2c3554d213fc39eb79d52  Inner-Circle-V25-Mobile-R08.glb' | sha256sum --check
           cp 'Inner-Circle-V25-Mobile-R08.glb' '_site/Inner-Circle-V25-Mobile-R08.glb'
           cp viewer/review-v25.html _site/review-v25.html
-          echo '88e13d23c7ab26dd181b72369a668a151a0e3e43701231b48a22b9ff6aa33fb6  Inner-Circle-R19-Pages.zip' | sha256sum --check
+          echo 'e6e473f85b5578b813f797d4bbf11a19922b346dc1032382c40ca4ecb3150de0  Inner-Circle-R19a-Pages.zip' | sha256sum --check
           mkdir -p _site/review-r19
-          unzip -q Inner-Circle-R19-Pages.zip -d _site/review-r19
+          unzip -q Inner-Circle-R19a-Pages.zip -d _site/review-r19
           test -s _site/review-r19/index.html
           test -s _site/review-r19/vendor/libs/draco/gltf/draco_decoder.wasm
-          echo 'c4986ac6395850ddbf2a7f21980819633cd326188c74e6774bdf02da0d9e62f1  _site/review-r19/inner-circle-r19.glb' | sha256sum --check
+          echo '66ab9ee7ecde3e7d208fce30fad8e4a8b391d07f946ace3329c416fa606da3d5  _site/review-r19/inner-circle-r19a.glb' | sha256sum --check
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v4
         id: deployment
