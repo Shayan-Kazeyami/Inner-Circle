@@ -81,6 +81,33 @@ jobs:
           sed -i 's/R21/R22/g; s/inner-circle-r21\.glb/inner-circle-r22.glb/g; s/viewer\.mjs?v=r21/viewer.mjs?v=r22/g' _site/review-r22/index.html
           sed -i 's/inner-circle-r21\.glb/inner-circle-r22.glb/g; s/r21/r22/g' _site/review-r22/viewer.mjs
           test -s _site/review-r22/inner-circle-r22.glb
+      - name: Set the main homepage to the approved review
+        env:
+          # Change only when a newer review is explicitly approved for this homepage.
+          HOMEPAGE_REVIEW: review-r22
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          site = Path("_site")
+          review = os.environ["HOMEPAGE_REVIEW"]
+          if not re.fullmatch(r"review-r[0-9]{1,6}", review):
+              raise SystemExit("Invalid promoted review route")
+          index = site / review / "index.html"
+          if not index.is_file() or not (index.parent / "viewer.mjs").is_file():
+              raise SystemExit("Promoted review was not built")
+          html = index.read_text(encoding="utf-8")
+          if html.count("<head>") != 1 or re.search(r"<base(?:\s|>)", html, re.I):
+              raise SystemExit("Unexpected review HTML base")
+          root = site / "index.html"
+          archived = site / "index-v23.html"
+          if archived.exists():
+              raise SystemExit("Historic homepage path already exists")
+          archived.write_bytes(root.read_bytes())
+          root.write_text(html.replace("<head>", f'<head><base href="{review}/">', 1), encoding="utf-8")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
